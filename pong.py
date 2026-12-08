@@ -1,128 +1,79 @@
-import turtle 
+"""Two-player Turtle Pong practice."""
 
-wn = turtle.Screen()
-wn.title("Pong 1.0")
-wn.bgcolor("blue")
-wn.setup(width = 800, height= 600)
-wn.tracer(0)
-
-#marcador
-marcador1 = 0
-marcador2 = 0
-
-#jugador 1
-jugador1 = turtle.Turtle()
-jugador1.speed(0)
-jugador1.shape("square")
-jugador1.color("black")
-jugador1.penup()
-jugador1.goto(-350,0)
-jugador1.shapesize(stretch_wid=5,stretch_len=1)
-
-#jugador 2
-jugador2 = turtle.Turtle()
-jugador2.speed(0)
-jugador2.shape("square")
-jugador2.color("black")
-jugador2.penup()
-jugador2.goto(350,0)
-jugador2.shapesize(stretch_wid=5,stretch_len=1)
-
-#pelota
-pelota = turtle.Turtle()
-pelota.speed(0)
-pelota.shape("circle")
-pelota.color("black")
-pelota.penup()
-pelota.goto(0,0)
-
-# movimiento de la pelota
-pelota.dx = 3
-pelota.dy = -3
-
-#division del tablero
-division = turtle.Turtle()
-division.color("White")
-division.goto(0,400)
-division.goto(0,-400)
-
-# marcador
-marcador = turtle.Turtle()
-marcador.color("white")
-marcador.penup()
-marcador.hideturtle()
-marcador.goto(0,260)
-marcador.write ("Jugador 1: 0          Jugador 2: 0",align="center", font=("Courier",24,"normal"))
+import turtle
+from game import Game
 
 
-# funciones con el teclado
+class Pong:
+    def __init__(self):
+        self.game = Game()
+        self.screen = turtle.Screen()
+        self.screen.title('Pong - Turtle')
+        self.screen.setup(width=800, height=600)
+        self.screen.bgcolor('#10325b')
+        self.screen.tracer(0)
+        self.running = True
+        self.left = self.paddle(-350)
+        self.right = self.paddle(350)
+        self.ball = turtle.Turtle()
+        self.ball.shape('circle')
+        self.ball.color('white')
+        self.ball.penup()
+        divider = turtle.Turtle(visible=False)
+        divider.color('white')
+        divider.penup()
+        divider.goto(0, -300)
+        divider.pendown()
+        divider.goto(0, 300)
+        self.score = turtle.Turtle(visible=False)
+        self.score.color('white')
+        self.score.penup()
+        self.score.goto(0, 255)
+        self.show_score()
+        for key, side, delta in [('w', 'left', 20), ('s', 'left', -20),
+                                 ('Up', 'right', 20), ('Down', 'right', -20)]:
+            self.screen.onkeypress(lambda s=side, d=delta: self.game.move_paddle(s, d), key)
+        self.screen.listen()
+        self.screen.getcanvas().winfo_toplevel().protocol('WM_DELETE_WINDOW', self.close)
 
-def j1_arriba():
-    y = jugador1.ycor()
-    y += 20
-    jugador1.sety(y)
+    @staticmethod
+    def paddle(x):
+        player = turtle.Turtle()
+        player.shape('square')
+        player.color('white')
+        player.shapesize(stretch_wid=5, stretch_len=1)
+        player.penup()
+        player.goto(x, 0)
+        return player
 
-def j1_abajo():
-    y = jugador1.ycor()
-    y -= 20
-    jugador1.sety(y)
+    def show_score(self):
+        self.score.clear()
+        self.score.write(f'Jugador 1: {self.game.left_score}        Jugador 2: {self.game.right_score}',
+                         align='center', font=('Courier', 18, 'normal'))
 
-def j2_arriba():
-    y = jugador2.ycor()
-    y += 20
-    jugador2.sety(y)
+    def tick(self):
+        if not self.running:
+            return
+        previous = (self.game.left_score, self.game.right_score)
+        self.game.step()
+        self.left.sety(self.game.left_y)
+        self.right.sety(self.game.right_y)
+        self.ball.goto(self.game.ball_x, self.game.ball_y)
+        if previous != (self.game.left_score, self.game.right_score):
+            self.show_score()
+        self.screen.update()
+        self.screen.ontimer(self.tick, 16)
 
-def j2_abajo():
-    y = jugador2.ycor()
-    y -= 20
-    jugador2.sety(y)
-
-# conexion con teclado
-wn.listen()
-wn.onkeypress(j1_arriba, "w")
-wn.onkeypress(j1_abajo, "s")
-
-wn.onkeypress(j2_arriba, "Up")
-wn.onkeypress(j2_abajo, "Down")
-
+    def close(self):
+        self.running = False
+        self.screen.bye()
 
 
+def main():
+    game = Pong()
+    game.tick()
+    turtle.mainloop()
 
-while True:
-    wn.update()
-    
-    #movimiento en pelota
-    pelota.setx(pelota.xcor() + pelota.dx)
-    pelota.sety(pelota.ycor()+ pelota.dy)
 
-    # bordes del juego
-    if pelota.ycor()> 290:
-        pelota.dy *= -1
-        
-    if pelota.ycor() < -290:
-        pelota.dy *= -1
-    
-    #bordes de punto
-    if pelota.xcor() > 390:
-        pelota.goto(0,0)
-        pelota.dx *= -1
-        marcador1 +=1
-        marcador.clear()
-        marcador.write ("Jugador 1: {}          Jugador 2: {}".format(marcador1,marcador2),align="center", font=("Courier",24,"normal"))
-    
-    if pelota.xcor() < -390:
-        pelota.goto(0,0)
-        pelota.dx *= -1
-        marcador2 +=1
-        marcador.clear()
-        marcador.write ("Jugador 1: {}          Jugador 2: {}".format(marcador1,marcador2),align="center", font=("Courier",24,"normal"))
-        
-    if ((pelota.xcor()> 340 and pelota.xcor()< 350)
-            and (pelota.ycor() < jugador2.ycor () + 50
-            and pelota.ycor() > jugador2.ycor() - 50)):
-        pelota.dx *= -1
-    
-    if ((pelota.xcor() < -340 and pelota.xcor()> -350)
-            and (pelota.ycor() < jugador1.ycor () + 50
-            and pelota.ycor() > jugador1.ycor() - 50)):
-        pelota.dx *= -1
+if __name__ == '__main__':
+    main()
